@@ -1,0 +1,18 @@
+{
+  "network": {
+    "allowedDomains": ["registry.npmjs.org", "api.github.com"],
+    "deniedDomains": [],
+    "tlsTerminate": {}
+  },
+  "credentials": {
+    "envVars": [{ "name": "GITHUB_TOKEN", "mode": "mask", "injectHosts": ["api.github.com"] }]
+  },
+  "filesystem": {
+    "denyRead": [
+      "~/.aws",
+      "~/.ssh"
+    ],
+    "allowWrite": ["."],
+    "denyWrite": []
+  }
+}

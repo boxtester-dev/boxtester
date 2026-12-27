@@ -1,0 +1,14 @@
+{
+  "name": "coding-agent-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "report": "vitest run --reporter=boxtester/reporter"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sandbox-runtime": "0.0.84",
+    "boxtester": "file:../..",
+    "vitest": "5.1.2"
+  }
+}

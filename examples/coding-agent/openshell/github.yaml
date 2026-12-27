@@ -1,0 +1,15 @@
+id: github-token
+display_name: GitHub
+category: source_control
+
+credentials:
+  - name: token
+    env_vars: [GITHUB_TOKEN]
+    required: true
+    auth_style: bearer
+    header_name: authorization
+
+endpoints:
+  - { host: api.github.com, port: 443, protocol: rest, access: read-only, enforcement: enforce }
+
+binaries: [/usr/local/bin/node]

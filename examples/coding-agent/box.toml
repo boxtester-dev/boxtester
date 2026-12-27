@@ -1,0 +1,16 @@
+name = "coding-agent"
+box_dir = "/work/box/coding-agent"
+policy = "policy.dw"
+
+[agent]
+command = ["/bin/bash"]
+workspace = "/work/coding-agent"
+
+[agent.filesystem]
+read = ["/work/coding-agent"]
+write = ["/work/coding-agent"]
+exec = ["/usr/bin/curl"]
+
+[egress.github]
+destinations = ["api.github.com"]
+secret.ref = "env://GITHUB_TOKEN"

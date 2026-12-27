@@ -1,0 +1,15 @@
+@id("npm_connect")
+permit (principal, action == Box::Action::"net:connect", resource)
+when { context.input.host == "registry.npmjs.org" };
+
+@id("npm_request")
+permit (principal, action == Box::Action::"http:request", resource)
+when { context.input.host == "registry.npmjs.org" };
+
+@id("github_connect")
+permit (principal, action == Box::Action::"net:connect", resource)
+when { context.input.host == "api.github.com" };
+
+@id("github_request")
+permit (principal, action == Box::Action::"http:request", resource)
+when { context.input.host == "api.github.com" };

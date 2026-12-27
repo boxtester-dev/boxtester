@@ -1,0 +1,57 @@
+{
+  "name": "boxtester",
+  "version": "0.1.0",
+  "description": "Unit tests for your agent sandbox settings",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/boxtester-dev/boxtester.git"
+  },
+  "homepage": "https://github.com/boxtester-dev/boxtester#readme",
+  "bugs": "https://github.com/boxtester-dev/boxtester/issues",
+  "keywords": [
+    "agent",
+    "ai",
+    "sandbox",
+    "security",
+    "testing",
+    "vitest"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./reporter": {
+      "types": "./dist/reporter.d.ts",
+      "default": "./dist/reporter.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:package": "bash test/package.sh",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "vitest": "^5.0.0"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sandbox-runtime": "0.0.84",
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "smol-toml": "1.9.1",
+    "yaml": "2.9.1"
+  }
+}
