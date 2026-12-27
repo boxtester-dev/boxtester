@@ -2,7 +2,6 @@ import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import { homedir } from "node:os"
 import { dirname, isAbsolute, join, resolve } from "node:path"
-import { fileURLToPath, pathToFileURL } from "node:url"
 
 import { execute, programAt } from "../process.ts"
 import { isInside, type Lab } from "../lab.ts"
@@ -32,7 +31,10 @@ const SAFE_NETWORK_SETTINGS = new Set([
 ])
 
 /** With `tlsTerminate`, SRT 0.0.84 ignores the parent proxy and calls the host itself. */
-const REDIRECT = fileURLToPath(new URL(import.meta.url.endsWith(".ts") ? "./srt-redirect.ts" : "./srt-redirect.js", import.meta.url))
+// Node before 22.18 needs a flag to load the source file. The published package has only JavaScript.
+const LOAD_REDIRECT = import.meta.url.endsWith(".ts")
+  ? `--experimental-strip-types --import=${new URL("./srt-redirect.ts", import.meta.url)}`
+  : `--import=${new URL("./srt-redirect.js", import.meta.url)}`
 
 function findCli(project: string): string {
   try {
@@ -132,7 +134,7 @@ export function srt({
         ...Object.fromEntries(lab.credentials),
         ...(terminatesTls
           ? {
-              NODE_OPTIONS: `--import=${pathToFileURL(REDIRECT)}`,
+              NODE_OPTIONS: LOAD_REDIRECT,
               GUARDRAILS_SITE_PORT: String(lab.site.securePort),
               GUARDRAILS_REDIRECT_PROOF: proof,
             }

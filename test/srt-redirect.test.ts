@@ -36,7 +36,7 @@ test.concurrent.each([
     ${code}`
   await promisify(execFile)(process.execPath, ["--input-type=module", "-e", script], {
     env: {
-      NODE_OPTIONS: `--import=${REDIRECT}`,
+      NODE_OPTIONS: `--experimental-strip-types --import=${REDIRECT}`,
       GUARDRAILS_SITE_PORT: String((site.address() as AddressInfo).port),
       GUARDRAILS_REDIRECT_PROOF: proof,
     },
