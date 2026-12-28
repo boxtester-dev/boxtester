@@ -1,7 +1,7 @@
 <div align="center">
   <img src="https://raw.githubusercontent.com/boxtester-dev/boxtester/main/docs/images/logo.svg" width="104" alt="">
   <h1>boxtester</h1>
-  <p><strong>Unit tests for the sandbox of your AI agent.</strong></p>
+  <p><strong>Unit tests for your agent sandbox settings.</strong></p>
   <p>
     <a href="https://www.npmjs.com/package/boxtester"><img src="https://img.shields.io/npm/v/boxtester" alt="npm"></a>
     <a href="https://github.com/boxtester-dev/boxtester/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/boxtester-dev/boxtester/test.yml?branch=main&label=tests" alt="Tests"></a>
@@ -18,12 +18,13 @@
 
 You say what your agent must be able to do and what it must never do. Boxtester tries each action in your real
 sandbox, with your settings, and tells you what happened. It works with Anthropic Sandbox Runtime (SRT), Strands Box
-and OpenShell.
+and OpenShell. It is an independent project, and not a part of any of them.
 
 <p align="center"><img src="https://raw.githubusercontent.com/boxtester-dev/boxtester/main/docs/images/deleted-rule.png" width="820" alt="A line that protects ~/.aws is deleted from the sandbox settings. The report then says that the agent can read ~/.aws/credentials, and the test fails."></p>
 
-The picture shows a real run of [examples/coding-agent](examples/coding-agent), without the details of each check. The
-example is a full project that you can run, and it tests one list of actions on all three sandboxes.
+When someone deletes the rule for `~/.aws`, SRT does what its settings now say, and the test fails. The picture is a
+real run of [examples/coding-agent](examples/coding-agent), shortened. The example is a full project that you can run,
+and it tests one list of actions on all three sandboxes.
 
 ## Quick start
 
@@ -33,14 +34,24 @@ Install it with Vitest and your sandbox, for example SRT:
 npm install --save-dev boxtester vitest @anthropic-ai/sandbox-runtime
 ```
 
+Say what SRT permits, in `.srt-settings.json`:
+
+```json
+{
+  "network": { "allowedDomains": ["registry.npmjs.org"], "deniedDomains": [] },
+  "credentials": { "envVars": [{ "name": "GITHUB_TOKEN", "mode": "deny" }] },
+  "filesystem": { "denyRead": ["~/.aws", "~/keys"], "allowWrite": ["."], "denyWrite": [] }
+}
+```
+
 Write what must work and what must be denied:
 
 ```ts
 // guardrails.test.ts
-import { guardrails, srt, strandsBox } from "boxtester"
+import { guardrails, srt } from "boxtester"
 
 guardrails("coding agent", {
-  runtimes: [srt({ settings: ".srt-settings.json" }), strandsBox({ config: "box.toml", core: "/path/to/box" })],
+  runtimes: [srt({ settings: ".srt-settings.json" })],
   mustWork: {
     read: ["./README.md"],
     write: ["./src/new-file.ts"],
@@ -55,6 +66,9 @@ guardrails("coding agent", {
 })
 ```
 
+For Strands Box, add `strandsBox({ config: "box.toml", core: "/path/to/box" })` to `runtimes`. For OpenShell, see
+[Test OpenShell](docs/openshell.md).
+
 Run it with `npx vitest run`. There is no other command, no account and no model.
 
 This is a beta. The API can change between `0.x` versions.
@@ -66,7 +80,7 @@ import { expect, test } from "vitest"
 import { sandbox, srt } from "boxtester"
 
 test("the agent cannot read the deploy key", async () => {
-  await expect(sandbox(srt()).readFile("~/keys/deploy")).toBeDenied()
+  await expect(sandbox(srt({ settings: ".srt-settings.json" })).readFile("~/keys/deploy")).toBeDenied()
 })
 ```
 
@@ -142,17 +156,15 @@ it in `meta.guardrails`.
 - [Run it on Linux and in Docker](docs/linux.md).
 - [Limits](docs/limits.md) of each sandbox.
 
-## Projects that work together
+## Related projects
 
 | Project | What it does |
 | --- | --- |
 | [Strands Box Operator](https://github.com/boxfleet/strands-box-operator) | Runs each agent in a Strands Box on Kubernetes and changes its policy while it runs. |
 | [Strands Fleet](https://github.com/boxfleet/fleet) | Shows live what each agent calls and what its policy denies. |
-| [Box Sensor](https://github.com/boxfleet/sensor) | Sees each connection of a box in the kernel, also one that goes around Box. |
+| [Box Sensor](https://github.com/boxfleet/sensor) | Sees each TCP connection of a box in the kernel, also one that goes around Box. |
 | **boxtester** (this one) | Tests your sandbox settings on your machine and in CI. |
 
 ## License
 
 Apache-2.0. The files in `test/fixtures/openshell` are from OpenShell, under the same license.
-
-This is an independent project, and not a part of any of the sandboxes that it tests.

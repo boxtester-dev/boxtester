@@ -24,6 +24,5 @@ They were last run with Box 0.4.1 on macOS, on ARM.
 
 ## Pull requests
 
-- Keep each pull request to one change, and link its issue.
-- Say what changes and why, and how you tested it.
+- Keep each pull request to one change.
 - Add or update a test when behavior changes, and update the docs that describe it.
