@@ -17,7 +17,11 @@ function boxtester(args: string[], { path, stopWhen }: { path?: string; stopWhen
   let stderr = ""
   child.stdout.on("data", (data) => (stdout += data))
   child.stderr.on("data", (data) => (stderr += data))
-  const watch = stopWhen && setInterval(() => stopWhen() && child.kill("SIGINT"), 50)
+  const watch = stopWhen && setInterval(() => {
+    if (!stopWhen()) return
+    clearInterval(watch)
+    child.kill("SIGINT")
+  }, 50)
   return new Promise<{ exit: number | null; stdout: string; stderr: string }>((done) =>
     child.on("close", (exit) => {
       clearInterval(watch)
