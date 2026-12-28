@@ -144,7 +144,8 @@ it in `meta.guardrails`.
 
 ## What you need
 
-- macOS or Linux, Node 22.12 or later, and Vitest 5. Tested on macOS 27.2 and on Ubuntu 24.04 in Docker, both on ARM.
+- macOS or Linux, and Vitest 5. Tested on macOS 27.2 and on Ubuntu 24.04 in Docker, both on ARM.
+- Node 22.12 or later in version 22, Node 24, or Node 26 and later.
 - `openssl`, `curl` and `bash`.
 - On Linux, SRT needs `bubblewrap`, `socat` and `ripgrep`.
 - One of these runtimes: [Anthropic Sandbox Runtime](https://github.com/anthropics/sandbox-runtime) (tested with
@@ -234,6 +235,14 @@ npm test
 
 The Box tests need Box Core. Set `BOX_CORE` to its path. The OpenShell tests need Docker and `OPENSHELL_BIN`, a folder
 with `openshell`, `openshell-gateway` and `openshell-driver-docker`. Without them, these tests are skipped.
+
+CI does not run the Strands Box tests. Run them yourself:
+
+```bash
+BOX_CORE=/path/to/box npm test
+```
+
+They were last run with Box 0.4.1 on macOS, on ARM.
 
 `npm run test:package` installs the packed package in an empty project and runs a test there.
 
