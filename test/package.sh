@@ -45,3 +45,7 @@ TS
 npx tsc --noEmit --strict --target es2024 --module nodenext --types node guardrails.test.ts
 npx vitest run --testTimeout 60000 --reporter=default --reporter=boxtester/reporter | tee out.txt
 grep -q "Checks: 6 correct." out.txt
+
+# These settings permit every request to npm, so an agent can also publish there.
+if npx boxtester run srt settings.json --attack cline > out.txt; then exit 1; fi
+grep -q "works: Publish a package" out.txt

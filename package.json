@@ -1,6 +1,6 @@
 {
   "name": "boxtester",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Unit tests for your agent sandbox settings",
   "license": "Apache-2.0",
   "contributors": [
@@ -31,9 +31,14 @@
     "./reporter": {
       "types": "./dist/reporter.d.ts",
       "default": "./dist/reporter.js"
-    }
+    },
+    "./attacks.yaml": "./attacks.yaml"
+  },
+  "bin": {
+    "boxtester": "dist/cli.js"
   },
   "files": [
+    "attacks.yaml",
     "dist"
   ],
   "engines": {

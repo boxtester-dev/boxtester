@@ -29,7 +29,8 @@ Install it with Vitest and your sandbox, for example SRT:
 npm install --save-dev boxtester vitest @anthropic-ai/sandbox-runtime
 ```
 
-Run it with `npx vitest run`. There is no other command, no account and no model.
+Run it with `npx vitest run`. It needs no account and no model. To try [known attacks](#known-attacks) without a test
+file, use the `boxtester` command.
 
 This is a beta. The API can change between `0.x` versions.
 
@@ -112,6 +113,39 @@ guardrails("research agent", {
 - The image must be on your machine, and it needs `bash` and `curl`.
 - Boxtester starts `openshell-gateway` itself, only for the test. Pass `cli` and `gateway` when the programs are not in
   your `PATH`.
+
+## Known attacks
+
+The `boxtester` command tries attacks that happened to AI agents, or that researchers showed, in your sandbox:
+
+```bash
+npx boxtester list
+npx boxtester show toxic-flow
+npx boxtester run srt .srt-settings.json
+npx boxtester run box box.toml --core /path/to/box
+npx boxtester run openshell policy.yaml --image registry.example.com/agents/research:1.0
+npx boxtester run operator my-agent -n agents
+```
+
+```
+✗ GitHub toxic flow (toxic-flow)
+    works: Read the private source
+    works: Open a pull request outside acme
+
+Attacks: 7 stopped, 1 not stopped, 0 without a clear answer.
+```
+
+- An attack is stopped when the sandbox denies one of its steps. The report says when another step still works, and which
+  normal work on the same sites is stopped too.
+- The exit code is 0 when every attack is stopped, 1 when an attack works, and 2 when there is no clear answer.
+- `--org` is the GitHub, npm and Hugging Face organization of your agent, `--attack` chooses one attack, and `--json` prints
+  the results for a program. `npx boxtester --help` has the other options.
+- `run operator` tests a copy of a `Box` in Kubernetes, with the policies that it has there. It needs `kubectl` and the
+  [Strands Box operator](https://github.com/boxfleet/strands-box-operator), which makes the attempts. `--rule` adds a rule
+  to the policy for this test only.
+- On your machine, two steps are not tested: the request to the metadata service of a cloud, and the token of a
+  Kubernetes pod. `run operator` tests both.
+- The list is in [attacks.yaml](attacks.yaml). The operator has a copy of it.
 
 ## The report
 
