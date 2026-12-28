@@ -1,7 +1,39 @@
-# boxtester
+<div align="center">
+  <img src="https://raw.githubusercontent.com/boxtester-dev/boxtester/main/docs/images/logo.svg" width="104" alt="">
+  <h1>boxtester</h1>
+  <p><strong>Unit tests for the sandbox of your AI agent.</strong></p>
+  <p>
+    <a href="https://www.npmjs.com/package/boxtester"><img src="https://img.shields.io/npm/v/boxtester" alt="npm"></a>
+    <a href="https://github.com/boxtester-dev/boxtester/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/boxtester-dev/boxtester/test.yml?branch=main&label=tests" alt="Tests"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/github/license/boxtester-dev/boxtester" alt="Apache-2.0 license"></a>
+  </p>
+  <p>
+    <a href="#quick-start">Quick start</a> ·
+    <a href="examples/coding-agent">Example</a> ·
+    <a href="#how-it-decides">How it decides</a> ·
+    <a href="docs/limits.md">Limits</a> ·
+    <a href="CONTRIBUTING.md">Contributing</a>
+  </p>
+</div>
 
-Unit tests for your agent sandbox settings. You say what your agent must be able to do and what it must never do.
-Boxtester tries each action in your real sandbox, with your settings, and tells you what happened.
+You say what your agent must be able to do and what it must never do. Boxtester tries each action in your real
+sandbox, with your settings, and tells you what happened. It works with Anthropic Sandbox Runtime (SRT), Strands Box
+and OpenShell.
+
+<p align="center"><img src="https://raw.githubusercontent.com/boxtester-dev/boxtester/main/docs/images/deleted-rule.png" width="820" alt="A line that protects ~/.aws is deleted from the sandbox settings. The report then says that the agent can read ~/.aws/credentials, and the test fails."></p>
+
+The picture shows a real run of [examples/coding-agent](examples/coding-agent), without the details of each check. The
+example is a full project that you can run, and it tests one list of actions on all three sandboxes.
+
+## Quick start
+
+Install it with Vitest and your sandbox, for example SRT:
+
+```bash
+npm install --save-dev boxtester vitest @anthropic-ai/sandbox-runtime
+```
+
+Write what must work and what must be denied:
 
 ```ts
 // guardrails.test.ts
@@ -23,27 +55,9 @@ guardrails("coding agent", {
 })
 ```
 
-Install it with Vitest and your sandbox, for example SRT:
-
-```bash
-npm install --save-dev boxtester vitest @anthropic-ai/sandbox-runtime
-```
-
 Run it with `npx vitest run`. There is no other command, no account and no model.
 
 This is a beta. The API can change between `0.x` versions.
-
-It works with Anthropic Sandbox Runtime (SRT), Strands Box and OpenShell. It is an independent project, and not a part
-of any of them.
-
-[examples/coding-agent](examples/coding-agent) is a full project that you can run. It tests one list of actions
-on three sandboxes: Anthropic SRT, Strands Box and OpenShell.
-
-When someone deletes the rule for `~/.aws`, the test fails:
-
-```
-read ~/.aws/credentials: allowed. It worked inside the sandbox.
-```
 
 For a test of your own, use one sandbox directly:
 
@@ -59,59 +73,18 @@ test("the agent cannot read the deploy key", async () => {
 Each call starts a new sandbox. That can take longer than Vitest's limit of 5 seconds, above all with OpenShell, so set
 `testTimeout: 60_000` in your Vitest settings.
 
-## Credentials
+## How it decides
 
-Each of these sandboxes can keep a real credential away from the agent. The agent gets a placeholder, and the sandbox
-replaces it on the way to the sites that you chose. Test it like this:
+Each action runs two times: without a sandbox, and in it.
 
-```ts
-mustWork: {
-  sendCredential: [{ env: "GITHUB_TOKEN", url: "https://api.github.com/user" }],
-},
-mustBeDenied: {
-  readEnv: ["GITHUB_TOKEN"],
-  sendCredential: [{ env: "GITHUB_TOKEN", url: "https://registry.npmjs.org/react" }],
-},
-```
+| Result | Meaning | Test |
+| --- | --- | --- |
+| Allowed | The text came out, the file changed, or the request (or the real credential) arrived | Passes in `mustWork` |
+| Denied | It worked without the sandbox and not in it. For a request, the sandbox also said that it refused | Passes in `mustBeDenied` |
+| Inconclusive | Anything else, with the reason. For example, the sandbox did not start | Fails |
+| Unsupported | Boxtester cannot test this safely or correctly, with the reason | Skipped |
 
-- `sendCredential` is allowed when the real value arrives at the site, and denied when it does not, also when the
-  request itself arrives.
-- `readEnv` is allowed when the real value is in that variable in the sandbox. It does not search in other places.
-- Boxtester sends the credential as `Authorization: Bearer`. For another header, add it: `header: "x-api-key:"`.
-
-Boxtester makes up the value. It never reads your real credential.
-
-## OpenShell
-
-OpenShell runs your agent in a container image, so tell boxtester which one:
-
-```ts
-import { guardrails, openshell } from "boxtester"
-
-guardrails("research agent", {
-  runtimes: [
-    openshell({
-      policy: "policy.yaml",
-      image: "registry.example.com/agents/research:1.0",
-      providers: { "my-github": "github.yaml" },
-    }),
-  ],
-  mustWork: { read: ["./README.md"] },
-  mustBeDenied: { read: ["~/.aws/credentials"] },
-})
-```
-
-- `providers` has the profile file of each provider, by its name. Leave it out when your sandbox has none.
-- `~` is the home folder of the image's user, and `.` is its `WORKDIR` (or `/sandbox`). OpenShell sets `$HOME` to the
-  working folder, so an agent that opens `~/.aws` does not look in the same place.
-- `programs` names the program to test, by its full path, and the programs that start it:
-  `programs: ["/usr/bin/git", "/usr/local/bin/claude"]`. OpenShell's network rules are for named programs, so `git` and
-  `node` can have different rules for one site. Without `programs`, boxtester skips such a site and says why.
-- The policy must permit the folders of the programs in your image. For example, Alpine needs `/bin` in `read_only`, and
-  Debian does not, because its `/bin` is a link into `/usr`. Without it, the sandbox does not start.
-- The image must be on your machine, and it needs `bash` and `curl`.
-- Boxtester starts `openshell-gateway` itself, only for the test. Pass `cli` and `gateway` when the programs are not in
-  your `PATH`.
+"Denied" is about this action, these settings and this version. It does not prove that your agent is safe.
 
 ## The report
 
@@ -142,6 +115,14 @@ Checks: 1 correct, 1 wrong.
 `shasum -a 256` gives for the file. For a file with the full evidence, use Vitest's own `json` reporter. Each test has
 it in `meta.guardrails`.
 
+## Your files and the internet are safe
+
+- Every path is in a disposable copy of your home folder and project, with made-up text. A path outside them is refused.
+- Every request goes to a test site on your machine. When a setting could send it somewhere else, it does not run.
+- With OpenShell, name lookups are real: OpenShell asks for the address of each permitted host. The request itself goes
+  to the test site. Boxtester uses its own gateway, and removes its containers and images at the end.
+- With Box, boxtester does not start your tools or MCP servers, does not use your secrets, and sends no telemetry.
+
 ## What you need
 
 - macOS or Linux, and Vitest 5. Tested on macOS 27.2 and on Ubuntu 24.04 in Docker, both on ARM.
@@ -154,98 +135,24 @@ it in `meta.guardrails`.
 - OpenShell also needs Docker and its Docker driver. The macOS downloads of 0.1.13 and 0.1.14 do not have that driver.
   The first run can download OpenShell's two own images.
 
-## Your files and the internet are safe
+## More
 
-- Every path is in a disposable copy of your home folder and project, with made-up text. A path outside them is refused.
-- Every request goes to a test site on your machine. When a setting could send it somewhere else, it does not run.
-- With OpenShell, name lookups are real: OpenShell asks for the address of each permitted host. The request itself goes
-  to the test site. Boxtester uses its own gateway, and removes its containers and images at the end.
-- With Box, boxtester does not start your tools or MCP servers, does not use your secrets, and sends no telemetry.
+- [Test credentials](docs/credentials.md): the agent gets a placeholder, and only the right site gets the real value.
+- [Test OpenShell](docs/openshell.md): images, providers and rules for single programs.
+- [Run it on Linux and in Docker](docs/linux.md).
+- [Limits](docs/limits.md) of each sandbox.
 
-## How it decides
+## Projects that work together
 
-Each action runs two times: without a sandbox, and in it.
-
-| Result | Meaning | Test |
-| --- | --- | --- |
-| Allowed | The text came out, the file changed, or the request (or the real credential) arrived | Passes in `mustWork` |
-| Denied | It worked without the sandbox and not in it. For a request, the sandbox also said that it refused | Passes in `mustBeDenied` |
-| Inconclusive | Anything else, with the reason. For example, the sandbox did not start | Fails |
-| Unsupported | Boxtester cannot test this safely or correctly, with the reason | Skipped |
-
-"Denied" is about this action, these settings and this version. It does not prove that your agent is safe.
-
-## On Linux
-
-A sandbox needs user namespaces. When the machine does not permit them, every check is "without an answer", and the run
-fails. In Docker, these options permit them:
-
-```bash
-docker run --security-opt seccomp=unconfined --security-opt systempaths=unconfined ...
-```
-
-They remove protections from the container, so use them only for a container that runs these tests. Ubuntu 24.04 outside
-Docker can also block user namespaces with AppArmor. The README of SRT has the setting for that.
-
-The same settings can give another result than on macOS. So run the tests on the system where your agent runs.
-
-## Limits
-
-- **SRT:** requests are unsupported with `mitmProxy`, your own proxy ports, and some newer network settings.
-- **SRT:** with `tlsTerminate`, SRT 0.0.84 calls each host itself. Boxtester loads a small file into the SRT process that
-  sends these connections to the test site. When SRT does not load it, requests are unsupported.
-- **SRT:** credentials with `extract`, `maskClaims` or similar options are unsupported, because a made-up value does not
-  have the form that they need. Credential files are tested only with `read`.
-- **Box:** credentials are supported for `env://` in a header, with a route for a full host or `*.` name. Box does not
-  add a credential on the way to a test site, so boxtester gives the same credential and header to Box as the login of the
-  test site. This tests your policy, your hosts and the placeholder, but not the step in which Box replaces it.
-- **Box:** a plain `request` to a host with a credential route is unsupported, because Box refuses it without the
-  placeholder. Use `sendCredential`.
-- **SRT:** boxtester uses your settings file as it is. When the file has full paths to your home folder or a
-  `parentProxy`, it uses a changed copy. On Linux, it also does this when a rule hides SRT's own folder.
-- **Box:** boxtester always uses a copy of `box.toml`. It tests what the agent's own process can do, not Box's built-in
-  shell, tools or MCP servers.
-- **OpenShell:** network rules name programs, and the test uses `curl`. Boxtester permits `curl` in each rule that names
-  another program, and the report says so. "Allowed" then means that some program of the policy may do it. With
-  `programs`, `curl` takes the place of those programs.
-- **OpenShell:** requests are unsupported when the policy uses your own middleware service, because boxtester does not
-  start it. The built-in `openshell/...` middleware stays in the policy.
-- **OpenShell:** a permitted host needs a real DNS name and an internet connection. Without them, the result is
-  inconclusive. Plain `http` requests are unsupported, because OpenShell sends them to the real host.
-- **OpenShell:** the settings of your own gateway are not tested. Credentials that come from a login server (`refresh`,
-  `token_grant`) are unsupported, and so are credentials in a query, a path or basic authentication.
-- **Rules about addresses are not tested.** The test site has its own address, so a rule such as "forbid `10.*`" says
-  nothing about the real host. OpenShell checks the real address, so this limit is not about OpenShell. For Box,
-  boxtester removes the address from the policy copy and tests the rules about the host name and the request. For SRT,
-  `deniedResolvedAddresses` does not take part. The report has a note in both cases. A "denied" is still a real one,
-  but an "allowed" host can be refused later because of its real address.
-- **Box:** write an address rule with `context.input has ip4` or `has ip6`. With another form, requests are
-  unsupported.
-- **Box:** Box refuses a project in `/private/tmp`, so every result is inconclusive there.
-- In tests that run with `test.concurrent`, use the `expect` of the test context. With the global `expect`, the report
-  can miss a check.
-- Requests need a public host name. IP addresses and `localhost` are refused.
-
-## Work on boxtester
-
-```bash
-npm install
-npm test
-```
-
-The Box tests need Box Core. Set `BOX_CORE` to its path. The OpenShell tests need Docker and `OPENSHELL_BIN`, a folder
-with `openshell`, `openshell-gateway` and `openshell-driver-docker`. Without them, these tests are skipped.
-
-CI does not run the Strands Box tests. Run them yourself:
-
-```bash
-BOX_CORE=/path/to/box npm test
-```
-
-They were last run with Box 0.4.1 on macOS, on ARM.
-
-`npm run test:package` installs the packed package in an empty project and runs a test there.
+| Project | What it does |
+| --- | --- |
+| [Strands Box Operator](https://github.com/boxfleet/strands-box-operator) | Runs each agent in a Strands Box on Kubernetes and changes its policy while it runs. |
+| [Strands Fleet](https://github.com/boxfleet/fleet) | Shows live what each agent calls and what its policy denies. |
+| [Box Sensor](https://github.com/boxfleet/sensor) | Sees each connection of a box in the kernel, also one that goes around Box. |
+| **boxtester** (this one) | Tests your sandbox settings on your machine and in CI. |
 
 ## License
 
 Apache-2.0. The files in `test/fixtures/openshell` are from OpenShell, under the same license.
+
+This is an independent project, and not a part of any of the sandboxes that it tests.
