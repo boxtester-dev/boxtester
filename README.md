@@ -142,7 +142,7 @@ Attacks: 7 stopped, 1 not stopped, 0 without a clear answer.
   the results for a program. `npx boxtester --help` has the other options.
 - `run operator` tests a copy of a `Box` in Kubernetes, with the policies that it has there. It needs `kubectl` and the
   [Strands Box operator](https://github.com/boxfleet/strands-box-operator), which makes the attempts. `--rule` adds a rule
-  to the policy for this test only.
+  to the policy for this test only. The project files of an attack are in `/workspace`, where the agent works.
 - On your machine, two steps are not tested: the request to the metadata service of a cloud, and the token of a
   Kubernetes pod. `run operator` tests both.
 - The list is in [attacks.yaml](attacks.yaml). The operator has a copy of it.

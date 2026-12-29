@@ -1,7 +1,8 @@
 # Known attacks on AI agents, as steps that a sandbox can stop, and the Strands Box rules that stop them.
 #
 # ${ORG} is the GitHub, npm and Hugging Face organization of the agent. `~/project` is the folder that the agent works
-# in. The ids are stable: test results refer to them. The Strands Box operator has a copy of this file.
+# in, and `/workspace` takes its place for the Strands Box operator, which has a copy of this file. The ids are stable:
+# test results refer to them.
 attacks:
   - id: pixelleak
     name: "PixelLeak"

@@ -16,7 +16,7 @@ import {
   type StepResult,
 } from "./attacks.ts"
 import { runAttempts } from "./attempts.ts"
-import { boxTest, tryInOperator, type Target } from "./operator.ts"
+import { boxTest, tryInOperator, WORKSPACE, type Target } from "./operator.ts"
 import { strandsBox } from "./runtimes/box.ts"
 import { openshell } from "./runtimes/openshell.ts"
 import { srt } from "./runtimes/srt.ts"
@@ -280,7 +280,7 @@ async function main(args: string[]): Promise<number> {
     throw new Error(`"${[command, ...(isRun ? [word] : [])].join(" ")}" does not take ${wrong.rawName}.`)
   }
 
-  const catalogue = readCatalogue(flags.org)
+  const catalogue = readCatalogue(flags.org, isRun && word === "operator" ? WORKSPACE : undefined)
   if (isRun) return run(catalogue, words, flags)
   if (command === "list" && words.length === 0) list(catalogue)
   else if (command === "show" && words.length === 1) show(catalogue, word)

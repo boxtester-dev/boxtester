@@ -3,6 +3,9 @@ import { setTimeout as wait } from "node:timers/promises"
 
 import type { Action, StepResult } from "./attacks.ts"
 
+/** Where every agent of the operator works. */
+export const WORKSPACE = "/workspace"
+
 export type Target = {
   /** The name of the `Box`. */
   box: string

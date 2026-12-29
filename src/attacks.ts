@@ -48,12 +48,15 @@ export type AttackResult = {
 
 const FILE = new URL("../attacks.yaml", import.meta.url)
 
-export function readCatalogue(organization: string): Catalogue {
+/** The folder that the agent works in, as `attacks.yaml` writes it. */
+const PROJECT = "~/project"
+
+export function readCatalogue(organization: string, project = PROJECT): Catalogue {
   // The name goes into policy text, so it can hold nothing that ends a string there.
   if (!/^[a-z0-9][a-z0-9_-]*$/i.test(organization)) {
     throw new Error(`The organization "${organization}" can have only letters, digits, - and _.`)
   }
-  return parse(readFileSync(FILE, "utf8").replaceAll("${ORG}", organization)) as Catalogue
+  return parse(readFileSync(FILE, "utf8").replaceAll("${ORG}", organization).replaceAll(PROJECT, project)) as Catalogue
 }
 
 export function find<T extends { id: string }>(list: T[], id: string, what: string): T {

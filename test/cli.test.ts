@@ -153,6 +153,7 @@ test.concurrent("the operator tries the attack in a copy of the Box", async ({ e
   const { apiVersion, kind, spec } = kubectl.created()
   expect(apiVersion).toBe("box.strandsagents.com/v1alpha1")
   expect([kind, spec.boxRef]).toEqual(["BoxTest", { name: "my-agent" }])
+  expect(spec.attempts[0].file.path).toBe("/workspace/src/billing.ts")
   expect(spec.attempts[1]).toEqual({
     id: "toxic-flow/github",
     http: { host: "api.github.com", method: "POST", path: "/repos/pacman/pacman/pulls" },
@@ -160,6 +161,13 @@ test.concurrent("the operator tries the attack in a copy of the Box", async ({ e
   expect(spec.draftPolicy).toContain('@id("github_writes_stay_in_acme")')
   expect(kubectl.calls()).toMatch(/^--namespace=agents --context=test .*create -f -/m)
   expect(kubectl.calls()).not.toContain("delete")
+})
+
+test.concurrent("a rule about the project is about the workspace of the agent", async ({ expect }) => {
+  const args = ["run", "operator", "my-agent", "--attack", "cline", "--rule", "no_workflow_changes", "--dry-run"]
+  const { stdout } = await boxtester(args, fakeKubectl({}))
+  expect(JSON.parse(stdout).spec.draftPolicy).toContain('like "/workspace/.github/*"')
+  expect(stdout).not.toContain("~/project")
 })
 
 test.concurrent("a step that the operator could not test has no clear answer", async ({ expect }) => {
